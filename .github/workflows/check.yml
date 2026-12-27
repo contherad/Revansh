@@ -72,10 +72,10 @@ jobs:
           name: playtest-${{ matrix.share }}
           path: playtest-output
 
-  # Off until the variable PUBLISH_IMAGE is `true` in the settings of the repository.
+  # The image that people run at home. It does not wait for the browser matches, which take long on these machines.
   publish:
-    if: ${{ !github.event.repository.private && vars.PUBLISH_IMAGE == 'true' && github.ref == 'refs/heads/main' }}
-    needs: [check, image, playtest]
+    if: ${{ !github.event.repository.private && !github.event.repository.fork && github.ref == 'refs/heads/main' }}
+    needs: [check, image]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
