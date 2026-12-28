@@ -90,7 +90,6 @@ export const en = {
   allow: "Allow",
   phoneLanguage: "My phone",
   tvLanguage: "TV",
-  language: "Language",
   removePlayer: "Remove a player",
   remove: "Remove",
   gameFacts: (players: string, minutes: number) => `${players} players, ${minutes} min`,

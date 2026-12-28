@@ -19,7 +19,7 @@ import wordmark from "../shared/wordmark.svg";
 import { Controls } from "./controls.ts";
 import { followRoom, phoneLang, pickedLang, setPhoneLang, text } from "./language.ts";
 import { Link } from "./link.ts";
-import { languages, matchMenu, menu } from "./menus.ts";
+import { matchMenu, menu } from "./menus.ts";
 import { barsStay, fillScreen, followKeyboard, leaveFullScreen, turnFor } from "./screen.ts";
 
 const query = new URLSearchParams(location.search);
@@ -282,11 +282,6 @@ function joinPage(problem?: Problem): void {
         h("summary", {}, text().hideBars),
         h("ol", {}, ...text().hideBarsSteps.map((step) => h("li", {}, step))),
       ),
-    languages("", phoneLang(), (lang) => {
-      setPhoneLang(lang);
-      code = codeField.value;
-      joinPage(problem);
-    }),
     appLink,
   );
   app.className = "app";

@@ -215,7 +215,7 @@ export class ScreenLayer {
     const { game } = session;
     const { text } = this;
     const host = session.host;
-    const link = `${this.address}/play?room=${session.code}${session.roomLang ? `&lang=${session.roomLang}` : ""}`;
+    const link = `${this.address}/play?room=${session.code}${session.pickedLang ? `&lang=${session.pickedLang}` : ""}`;
     const { min, max } = game.players;
     return h(
       "div",

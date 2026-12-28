@@ -174,17 +174,15 @@ it("speaks to every phone in its own language", () => {
   expect(session.match?.setup.lang).toBe("en");
 });
 
-it("shows the TV in the language of the host, until the host picks another", () => {
-  tap(1, { do: "lang", lang: "hr", from: "now" });
-  expect(session.lang).toBe("en");
+it("changes the TV only when the host picks its language, and never with a phone", () => {
+  tap(0, { do: "lang", lang: "hr", from: "before" });
   tap(0, { do: "lang", lang: "hr", from: "now" });
-  expect(session.lang).toBe("hr");
-  tap(1, { do: "tv-lang", lang: "en" });
-  expect(session.lang).toBe("hr");
-  tap(0, { do: "tv-lang", lang: "en" });
-  tap(0, { do: "lang", lang: "hr", from: "now" });
+  expect([session.lang, session.pickedLang, heard(0), heard(1)]).toEqual(["en", null, "hr", "en"]);
+  tap(1, { do: "tv-lang", lang: "hr" });
   expect(session.lang).toBe("en");
-  expect(new Session().lang).toBe("en");
+  tap(0, { do: "tv-lang", lang: "hr" });
+  expect(session.lang).toBe("hr");
+  expect(new Session().lang).toBe("hr");
 });
 
 /** The language in which a phone gets its screens. */
@@ -194,9 +192,9 @@ const heard = (id: number) => {
   return last?.t === "to" && last.d.k === "s" ? last.d.lang : undefined;
 };
 
-it("gives a phone that joins the language of the room, until its player picks one", () => {
-  tap(0, { do: "lang", lang: "hr", from: "before" });
-  expect([session.lang, session.roomLang, heard(0), heard(1)]).toEqual(["hr", "hr", "hr", "hr"]);
+it("gives a phone that joins the language of the TV, until its player picks one", () => {
+  tap(0, { do: "tv-lang", lang: "hr" });
+  expect([session.lang, session.pickedLang, heard(0), heard(1)]).toEqual(["hr", "hr", "hr", "hr"]);
   tap(1, { do: "lang", lang: "en", from: "now" });
   expect([session.lang, heard(0), heard(1)]).toEqual(["hr", "hr", "en"]);
 });
@@ -204,34 +202,7 @@ it("gives a phone that joins the language of the room, until its player picks on
 it("starts in English, whatever the browsers speak", () => {
   vi.stubGlobal("navigator", { ...navigator, languages: ["hr-HR"] });
   session = new Session();
-  expect([session.lang, session.roomLang]).toEqual(["en", null]);
-});
-
-it("keeps the language of the room when the host changes or the TV page loads again", () => {
-  tap(0, { do: "lang", lang: "hr", from: "now" });
-  tap(1, { do: "lang", lang: "en", from: "before" });
-  seat(0, "Ana", "gone");
-  session.tick(0.1);
-  expect([session.host?.name, session.lang]).toEqual(["Ivo", "hr"]);
-  session = new Session();
-  FakeSocket.last.receive({ t: "room", code: "BCDF", token: "t" });
-  seat(1);
-  session.tick(0.1);
-  tap(1, { do: "lang", lang: "en", from: "before" });
-  expect(session.lang).toBe("hr");
-  tap(1, { do: "lang", lang: "en", from: "now" });
-  expect(session.lang).toBe("en");
-});
-
-it("lets the first player of an empty room bring another language, but only one they picked", () => {
-  tap(0, { do: "lang", lang: "hr", from: "now" });
-  seat(0, "Ana", "gone");
-  seat(1, "Ivo", "gone");
-  seat(0, "Eva");
-  session.tick(0.1);
-  expect(session.lang).toBe("hr");
-  tap(0, { do: "lang", lang: "en", from: "before" });
-  expect(session.lang).toBe("en");
+  expect([session.lang, session.pickedLang]).toEqual(["en", null]);
 });
 
 it("lets every phone rate a game once, and moves the estimate towards the votes", () => {
@@ -359,7 +330,7 @@ it("does not start by itself once the host does something else, or when somebody
 
 it("keeps the language of the TV during a match", () => {
   play();
-  tap(0, { do: "lang", lang: "hr", from: "now" });
+  tap(0, { do: "tv-lang", lang: "hr" });
   expect(session.lang).toBe("en");
   tap(0, { do: "lobby" });
   expect(session.lang).toBe("hr");

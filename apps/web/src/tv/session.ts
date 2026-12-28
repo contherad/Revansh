@@ -34,7 +34,7 @@ import { Direct } from "../shared/direct.ts";
 import { Socket } from "../shared/socket.ts";
 import { pages } from "../shared/text/index.ts";
 import { GAMES } from "./games.ts";
-import { ROOM, ROOM_LANG } from "./kept-room.ts";
+import { ROOM } from "./kept-room.ts";
 import { Ratings } from "./ratings.ts";
 
 export interface Person {
@@ -126,8 +126,10 @@ export class Session {
   muted = false;
   /** Rude words are refused in games in which people write. */
   filter = true;
-  /** The language of the TV: English, until somebody picks another. It stays the same from the start of a match to its end. */
+  /** The language of the TV: English, until the host picks another. It stays the same from the start of a match to its end. */
   lang: Lang = "en";
+  /** What the host picked for this TV, now or on an earlier evening. The language of a phone never changes it. */
+  pickedLang: Lang | null = null;
   // biome-ignore lint/suspicious/noExplicitAny: the state belongs to whichever game is running.
   match: Match<any> | null = null;
   result: Result | null = null;
@@ -148,10 +150,6 @@ export class Session {
   /** A player did something in the lobby. True when it hit the beat, which the phone then feels. */
   onHop: (seat: number) => boolean = () => false;
 
-  /** The language that somebody chose for this TV. Without one the language of the room counts. */
-  private chosenLang: Lang | null = null;
-  /** Set by the first host. Later only a host who picks a language changes it, not one who just arrives. */
-  private room: { lang: Lang; picked: boolean } | null = null;
   private hostSeat = -1;
   /** Whoever opened the evening. They are the host again as soon as they return. */
   private ownerSeat = -1;
@@ -171,10 +169,7 @@ export class Session {
 
   constructor() {
     const saved = localStorage.getItem(LANG);
-    if (isLang(saved)) this.lang = this.chosenLang = saved;
-    // The TV page loads again after an update, in the middle of an evening.
-    this.room = JSON.parse(sessionStorage.getItem(ROOM_LANG) ?? "null") as Session["room"];
-    if (this.room && !this.chosenLang) this.lang = this.room.lang;
+    if (isLang(saved)) this.lang = this.pickedLang = saved;
     this.restoreEvening();
     this.socket = new Socket(
       () => {
@@ -187,11 +182,6 @@ export class Session {
         this.onChange();
       },
     );
-  }
-
-  /** The language for phones that join, or null while nobody has brought one. */
-  get roomLang(): Lang | null {
-    return this.chosenLang ?? this.room?.lang ?? null;
   }
 
   get connected(): Person[] {
@@ -289,8 +279,6 @@ export class Session {
     }
     if (m.do === "lang") {
       person.lang = m.lang;
-      if (m.from === "now" && person === this.host) this.setRoom({ lang: m.lang, picked: true });
-      this.chooseLang();
       return;
     }
     if (m.do === "hop") {
@@ -335,7 +323,7 @@ export class Session {
         break;
       case "tv-lang":
         localStorage.setItem(LANG, m.lang);
-        this.chosenLang = m.lang;
+        this.pickedLang = m.lang;
         this.chooseLang();
         break;
       case "kick":
@@ -484,16 +472,9 @@ export class Session {
     this.enter("lobby");
   }
 
-  private setRoom(room: Session["room"]): void {
-    this.room = room;
-    sessionStorage.setItem(ROOM_LANG, JSON.stringify(room));
-  }
-
   /** The TV never changes during a match: its words are already in the picture. */
   private chooseLang(starting = false): void {
-    const { host } = this;
-    if (host?.lang && !this.room?.picked) this.setRoom({ lang: host.lang, picked: true });
-    const lang = this.roomLang ?? this.lang;
+    const lang = this.pickedLang ?? this.lang;
     if (lang === this.lang || (this.phase !== "lobby" && this.phase !== "connecting" && !starting)) return;
     this.lang = lang;
     this.rename();
@@ -634,7 +615,6 @@ export class Session {
     this.hostSeat = next;
     // The new host did not open it.
     this.menuOpen = false;
-    this.chooseLang();
     this.onChange();
   }
 
@@ -720,8 +700,6 @@ export class Session {
       this.people[seat] = null;
       this.wishes.delete(seat);
       if (seat === this.ownerSeat) this.ownerSeat = -1;
-      // Everybody has left, so the next one to come may bring another language.
-      if (this.room && this.people.every((p) => p === null)) this.setRoom({ ...this.room, picked: false });
       if (seat === this.hostSeat) {
         // Whoever sits here next is somebody else, and did not open the menu.
         this.hostSeat = -1;
@@ -848,7 +826,7 @@ export class Session {
       skill: this.skill,
       muted: this.muted,
       filter: this.filter,
-      tvLang: this.chosenLang ?? this.lang,
+      tvLang: this.pickedLang ?? this.lang,
       ...(host && this.game.options ? { options: this.optionRows(lang) } : {}),
       others: this.people
         .filter((p): p is Person => p !== null && p !== person)

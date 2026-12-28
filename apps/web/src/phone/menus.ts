@@ -212,8 +212,8 @@ function pick<T extends string>(
 ): HTMLElement {
   return h(
     "div",
-    { class: "pick", role: "group", "aria-label": label || text().language },
-    label && h("span", {}, label),
+    { class: "pick", role: "group", "aria-label": label },
+    h("span", {}, label),
     ...options.map(([value, text]) =>
       h(
         "button",
@@ -230,7 +230,7 @@ function pick<T extends string>(
 }
 
 /** A choice of language. Every language is written in itself. */
-export const languages = (label: string, now: Lang, choose: (lang: Lang) => void) =>
+const languages = (label: string, now: Lang, choose: (lang: Lang) => void) =>
   pick(
     label,
     now,

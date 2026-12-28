@@ -89,7 +89,6 @@ export const hr: Text = {
   allow: "Dopusti",
   phoneLanguage: "Moj mobitel",
   tvLanguage: "TV",
-  language: "Jezik",
   removePlayer: "Makni igrača",
   remove: "Makni",
   gameFacts: (range, minutes) => `${range} igrača, ${minutes} min`,

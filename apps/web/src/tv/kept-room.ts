@@ -1,6 +1,5 @@
 /** The room of this page, in `sessionStorage`. The page finds it again when it reloads. */
 export const ROOM = "gamerr:room";
-export const ROOM_LANG = "gamerr:room-lang";
 /** The same for the next page, when this one is closed. The Android TV app forgets `sessionStorage` when it ends. */
 const KEPT = "gamerr:kept-room";
 /** As long as the server keeps a room that everybody has left. Later the evening is over, and a new one gets a new code. */
@@ -11,7 +10,6 @@ const ANSWER_MS = 250;
 
 interface Kept {
   room: string;
-  lang: string | null;
   at: number;
 }
 
@@ -20,10 +18,9 @@ export async function takeKeptRoom(now = Date.now()): Promise<void> {
   if (sessionStorage.getItem(ROOM)) return;
   const saved = localStorage.getItem(KEPT);
   if (!saved) return;
-  const { room, lang, at } = JSON.parse(saved) as Kept;
+  const { room, at } = JSON.parse(saved) as Kept;
   if (now - at > KEPT_FOR || (await isOpen(room))) return;
   sessionStorage.setItem(ROOM, room);
-  if (lang) sessionStorage.setItem(ROOM_LANG, lang);
 }
 
 /** Keeps the room of this page for the next one, and tells other pages that it is taken. */
@@ -31,7 +28,7 @@ export function keepRoom(): void {
   const save = () => {
     const room = sessionStorage.getItem(ROOM);
     if (!room) return;
-    const kept: Kept = { room, lang: sessionStorage.getItem(ROOM_LANG), at: Date.now() };
+    const kept: Kept = { room, at: Date.now() };
     localStorage.setItem(KEPT, JSON.stringify(kept));
   };
   setInterval(save, SAVE_EVERY);

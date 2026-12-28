@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { keepRoom, ROOM, ROOM_LANG, takeKeptRoom } from "./kept-room.ts";
+import { keepRoom, ROOM, takeKeptRoom } from "./kept-room.ts";
 
 const memory = () => {
   const items = new Map<string, string>();
@@ -16,7 +16,6 @@ beforeEach(() => {
   vi.stubGlobal("sessionStorage", memory());
   vi.stubGlobal("window", { addEventListener: (_: string, save: () => void) => (hide = save) });
   sessionStorage.setItem(ROOM, room);
-  sessionStorage.setItem(ROOM_LANG, "hr");
 });
 afterEach(() => {
   for (const channel of open.splice(0)) channel.close();
@@ -38,17 +37,17 @@ const nextPage = async () => {
   for (const channel of open.splice(0)) channel.close();
   vi.stubGlobal("sessionStorage", memory());
   await takeKeptRoom();
-  return [sessionStorage.getItem(ROOM), sessionStorage.getItem(ROOM_LANG)];
+  return sessionStorage.getItem(ROOM);
 };
 const host = () => {
   vi.stubGlobal("BroadcastChannel", Counted);
   keepRoom();
 };
 
-it("gives the room and its language to the next page, also when the last one was stopped", async () => {
+it("gives the room to the next page, also when the last one was stopped", async () => {
   host();
   vi.advanceTimersByTime(MINUTE);
-  expect(await nextPage()).toEqual([room, "hr"]);
+  expect(await nextPage()).toBe(room);
 });
 
 it("counts from the moment the page closed, and forgets the room after ten minutes", async () => {
@@ -56,9 +55,9 @@ it("counts from the moment the page closed, and forgets the room after ten minut
   vi.advanceTimersByTime(60 * MINUTE);
   hide();
   vi.setSystemTime(Date.now() + 9 * MINUTE);
-  expect(await nextPage()).toEqual([room, "hr"]);
+  expect(await nextPage()).toBe(room);
   vi.setSystemTime(Date.now() + 2 * MINUTE);
-  expect(await nextPage()).toEqual([null, null]);
+  expect(await nextPage()).toBeNull();
 });
 
 it("leaves the room to a page that is still open", async () => {
@@ -81,5 +80,5 @@ it("leaves the room to a page that is still open", async () => {
 it("does nothing for a page that has a room, or a TV without one", async () => {
   await takeKeptRoom();
   expect(sessionStorage.getItem(ROOM)).toBe(room);
-  expect(await nextPage()).toEqual([null, null]);
+  expect(await nextPage()).toBeNull();
 });

@@ -40,7 +40,7 @@
 
 ## Languages
 
-Each phone shows the language its player picked, or else that of the room, which the TV shows too. So one match is read in several languages at once.
+Each phone shows the language its player picked in the settings, or else that of the TV, which only the host changes. So one match is read in several languages at once.
 
 - Every word that people read lives in `games/<id>/text`: `en.ts`, `hr.ts` with the same type, and `index.ts` with `translations({ en, hr })`. A missing text is a type error. Texts with numbers or names are functions.
 - The state holds no words, only keys and numbers. Phones use `texts.in(lang)` in `controls`, and the view `texts.in(ctx.lang)`. Awards, teams, outcomes and `event.text` are keys as well.
