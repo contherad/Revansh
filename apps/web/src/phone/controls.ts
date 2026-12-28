@@ -16,6 +16,7 @@ import type {
 import { clamp, grouped, MAX_STROKE_NUMBERS, paintDrawing, seatLook, shapePath, unpackDrawing } from "@gamerr/kit";
 import { badge, h } from "../shared/dom.ts";
 import { phoneLang, text as words } from "./language.ts";
+import { linesFor } from "./lines.ts";
 import { Stick } from "./stick.ts";
 
 const REPEAT_MS = 100;
@@ -667,11 +668,17 @@ function text(app: HTMLElement, first: TextLayout, act: (a: Action) => void): Up
   const title = h("h2");
   const unit = h("span", { class: "unit" });
   const sent = h("p", { class: "sent", "aria-live": "polite" });
-  const field = h("input", {
+  const field = h("textarea", {
     class: "field",
     autocomplete: "off",
     enterkeyhint: "send",
     "data-control": "text",
+    // An answer has no line breaks. The key sends it, as its label says.
+    beforeinput: (event: Event) => {
+      if (!["insertLineBreak", "insertParagraph"].includes((event as InputEvent).inputType)) return;
+      event.preventDefault();
+      field.form?.requestSubmit();
+    },
     input: () => {
       if (layout.number) group();
       if (!layout.drafts || draftTimer) return;
@@ -680,7 +687,7 @@ function text(app: HTMLElement, first: TextLayout, act: (a: Action) => void): Up
         if (field.isConnected) act({ type: "text", id: layout.id, value: typed(), draft: true });
       }, DRAFT_MS);
     },
-  }) as HTMLInputElement;
+  }) as HTMLTextAreaElement;
   const extra = h("button", {
     class: "small",
     type: "button",
@@ -720,6 +727,7 @@ function text(app: HTMLElement, first: TextLayout, act: (a: Action) => void): Up
     headline(title, layout);
     if (layout.number) field.removeAttribute("maxlength");
     else field.maxLength = layout.maxLength;
+    field.rows = layout.number ? 1 : linesFor(layout.maxLength);
     field.inputMode = layout.number ? "numeric" : "text";
     field.classList.toggle("number", layout.number !== undefined);
     unit.textContent = layout.number?.unit ?? "";
@@ -728,6 +736,7 @@ function text(app: HTMLElement, first: TextLayout, act: (a: Action) => void): Up
     field.setAttribute("aria-label", layout.title ?? layout.word ?? "");
   };
   write();
+  const about = h("div", { class: "about" }, title, cards, scale, picture, sent);
   app.replaceChildren(
     h(
       "form",
@@ -744,18 +753,18 @@ function text(app: HTMLElement, first: TextLayout, act: (a: Action) => void): Up
           field.value = "";
         },
       },
-      title,
-      cards,
-      scale,
-      picture,
+      about,
       h(
         "div",
         { class: "line" },
         h("div", { class: "entry" }, field, unit),
-        // Without this the button would take the focus, and the keyboard would close after every guess.
-        h("button", { class: "big", type: "submit", mousedown: (e: Event) => e.preventDefault() }, words().send),
-        extra,
-        sent,
+        h(
+          "div",
+          { class: "sending" },
+          extra,
+          // Without this the button would take the focus, and the keyboard would close after every guess.
+          h("button", { class: "big", type: "submit", mousedown: (e: Event) => e.preventDefault() }, words().send),
+        ),
       ),
     ),
   );
@@ -766,6 +775,8 @@ function text(app: HTMLElement, first: TextLayout, act: (a: Action) => void): Up
       field.value = "";
       sent.textContent = "";
     }
+    // Why an answer was refused stands at the top.
+    if (next.id !== layout.id || next.title !== layout.title) about.scrollTop = 0;
     layout = next;
     write();
     return true;

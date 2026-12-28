@@ -110,6 +110,12 @@ body {
 
 /* Join */
 
+/* The keyboard leaves little, so this page may scroll. */
+.app:has(.join) {
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
 .join {
   display: grid;
   gap: 18px;
@@ -629,8 +635,13 @@ body {
   text-align: right;
 }
 
+/*
+ * Some browsers shrink the page above the keyboard. An upright phone is then wider than it is high, so "on its side"
+ * also asks for a width that no upright phone has.
+ */
+
 /* A phone on its side has no height for one column: the result and the vote on the left, what next on the right. */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 520px) {
   .on-results {
     display: grid;
     grid-template: minmax(0, 1fr) auto / minmax(0, 1.2fr) minmax(0, 1fr);
@@ -729,7 +740,7 @@ body {
 }
 
 /* After a game with a pad the phone is still on its side: the list gets the whole height. */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 520px) {
   .lobby {
     display: grid;
     grid-template: repeat(4, auto) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.4fr);
@@ -1219,15 +1230,26 @@ body {
   outline-offset: -5px;
 }
 
-/* Words above a text field. The keyboard leaves little room, so they scroll. */
+/* What an answer is about. The field below stays in its place, so this part gives way to the keyboard and scrolls. */
+.about {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.about > :not(.paper) {
+  flex: none;
+}
+
+/* Words above a text field. */
 .chips {
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
   gap: 5px;
-  min-height: 0;
-  overflow-y: auto;
-  touch-action: pan-y;
 }
 
 .chips[hidden] {
@@ -1358,7 +1380,7 @@ body {
   }
 }
 
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 520px) {
   .ask.board {
     display: grid;
     width: 100%;
@@ -1401,21 +1423,6 @@ body {
   object-fit: contain;
 }
 
-/* The button moves beside the field, so that more is left for the drawing. */
-.typing:has(> .seen:not([hidden])) .line {
-  grid-template-columns: minmax(0, 1fr) auto;
-
-  .big {
-    width: auto;
-    min-height: 60px;
-    font-size: 22px;
-  }
-
-  .sent {
-    grid-column: 1 / 3;
-  }
-}
-
 .swatches {
   display: flex;
   gap: 8px;
@@ -1455,7 +1462,29 @@ body {
 
 .line {
   display: grid;
-  gap: 14px;
+  gap: 10px;
+}
+
+/* Send keeps its corner when the button beside it comes or goes. */
+.sending {
+  display: flex;
+  gap: 10px;
+}
+
+.sending > button {
+  flex: 1;
+  min-height: 56px;
+  padding: 4px 12px;
+}
+
+.sending .big {
+  font-size: 24px;
+}
+
+/* A drawing or a scale has to stay in sight above the keyboard, so Send stands beside the field. */
+.about:has(> :is(.seen, .scale):not([hidden])) + .line {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
 }
 
 .entry {
@@ -1465,8 +1494,16 @@ body {
   gap: 12px;
 }
 
-.field.number {
-  min-height: 76px;
+textarea.field {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 0;
+  font-size: 22px;
+  line-height: 1.2;
+  resize: none;
+}
+
+textarea.number {
   font-size: 34px;
   font-variant-numeric: tabular-nums;
 }
@@ -1600,14 +1637,17 @@ body {
   text-align: right;
 }
 
+.sent:empty {
+  display: none;
+}
+
 .sent {
-  min-height: 1.4em;
-  font-size: 21px;
+  font-size: 18px;
   overflow-wrap: anywhere;
 }
 
 /* A phone on its side: the question on the left, the answer under the thumbs on the right. */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (min-width: 500px) and (max-height: 520px) {
   .ask {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
@@ -1632,16 +1672,6 @@ body {
   .ask > .swatches {
     grid-area: 1 / 1 / 2 / 2;
     align-self: end;
-  }
-
-  /* The drawing takes the place under the question, and the field stays under the thumbs. */
-  .ask.typing > .paper.seen {
-    grid-area: 2 / 1 / 3 / 2;
-    height: 46vh;
-  }
-
-  .ask.typing {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   }
 
   .choices.many {
@@ -1675,13 +1705,8 @@ body {
     grid-auto-rows: minmax(40px, 1fr);
   }
 
-  .ask:has(.scale:not([hidden])),
-  .ask:has(.chips:not([hidden])) {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .ask > .chips {
-    grid-area: 2 / 1 / 3 / 2;
+  .ask > .about {
+    grid-area: 1 / 1 / 3 / 2;
   }
 
   .drawing {
@@ -1696,19 +1721,34 @@ body {
     flex-direction: column;
   }
 
+  /* The keyboard leaves about 120 px here, so the buttons stand beside the field. */
   .line {
-    align-content: start;
+    align-content: end;
+    align-items: end;
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
   }
 
-  .line .big {
-    width: auto;
-    min-height: 60px;
-    font-size: 22px;
+  textarea.field {
+    padding: 6px 12px;
+    font-size: 20px;
   }
 
-  .sent {
-    grid-column: 1 / 3;
+  .sending {
+    flex-direction: column;
+    gap: 4px;
+    width: 128px;
+  }
+
+  .sending > button {
+    flex: none;
+    min-height: 42px;
+    font-size: 16px;
+    line-height: 1.1;
+  }
+
+  .sending .big {
+    font-size: 20px;
   }
 
   /* The menu button stands over the question, and not over an answer. */
@@ -1767,12 +1807,6 @@ body {
 
   .place {
     font-size: 64px !important;
-  }
-
-  /* The keyboard leaves little, so this page may scroll. */
-  .app:has(.join) {
-    overflow-y: auto;
-    touch-action: pan-y;
   }
 
   .join {
